@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f10;
+      --surface:   #161a1c;
+      --surface2:  #1e2326;
+      --border:    #2a2f32;
+      --text:      #e8eaeb;
+      --muted:     #6b7577;
+      --accent:    #00c896;
+      --accent-d:  #009e77;
+      --red:       #e25c5c;
+      --amber:     #e8a542;
+      --blue:      #4d9de0;
+      --yellow:    #d4b84a;
+
+      --hit-bg:    #0f3d28;
+      --hit-txt:   #00c896;
+      --stand-bg:  #3d1212;
+      --stand-txt: #e25c5c;
+      --double-bg: #1a2e4a;
+      --double-txt:#4d9de0;
+      --dbl-st-bg: #1e1a30;
+      --dbl-st-txt:#a78bfa;
+      --surr-bg:   #2e2508;
+      --surr-txt:  #d4b84a;
+
+      --radius: 6px;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --font-sans: 'IBM Plex Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-pip {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-pip svg { width: 20px; height: 20px; fill: #0d0f10; }
+
+    header h1 {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    header p {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 1rem;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .card-input-wrapper {
+      position: relative;
+    }
+
+    .card-input-wrapper .card-symbol {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--muted);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 500;
+      padding: 0.6rem 0.75rem 0.6rem 2rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      text-transform: uppercase;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 200, 150, 0.15);
+    }
+    input[type="text"].invalid {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(226, 92, 92, 0.15);
+    }
+
+    .hint-text {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .analyze-btn {
+      width: 100%;
+      max-width: 560px;
+      padding: 0.85rem;
+      background: var(--accent);
+      color: #0d0f10;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-bottom: 1rem;
+    }
+    .analyze-btn:hover { background: var(--accent-d); }
+    .analyze-btn:active { transform: scale(0.98); }
+    .analyze-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+    /* Result Panel */
+    .result-panel {
+      width: 100%;
+      max-width: 560px;
+      display: none;
+    }
+    .result-panel.visible { display: block; }
+
+    .result-action-box {
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .result-action-box.hit    { background: var(--hit-bg);    border: 1px solid var(--hit-txt); }
+    .result-action-box.stand  { background: var(--stand-bg);  border: 1px solid var(--stand-txt); }
+    .result-action-box.double { background: var(--double-bg); border: 1px solid var(--double-txt); }
+    .result-action-box.dbl-stand { background: var(--dbl-st-bg); border: 1px solid var(--dbl-st-txt); }
+    .result-action-box.surrender { background: var(--surr-bg); border: 1px solid var(--surr-txt); }
+
+    .action-label {
+      font-family: var(--font-mono);
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .action-sublabel {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+    .hit .action-label    { color: var(--hit-txt); }
+    .stand .action-label  { color: var(--stand-txt); }
+    .double .action-label { color: var(--double-txt); }
+    .dbl-stand .action-label { color: var(--dbl-st-txt); }
+    .surrender .action-label { color: var(--surr-txt); }
+    .hit .action-sublabel    { color: var(--hit-txt); }
+    .stand .action-sublabel  { color: var(--stand-txt); }
+    .double .action-sublabel { color: var(--double-txt); }
+    .dbl-stand .action-sublabel { color: var(--dbl-st-txt); }
+    .surrender .action-sublabel { color: var(--surr-txt); }
+
+    .result-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .meta-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.75rem;
+      text-align: center;
+    }
+    .meta-chip .meta-val {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .meta-chip .meta-key {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .explanation-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .error-box {
+      background: #2a1010;
+      border: 1px solid var(--red);
+      border-radius: var(--radius);
+      color: var(--red);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.75rem 1rem;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 0.75rem;
+      display: none;
+    }
+    .error-box.visible { display: block; }
+
+    /* Legend */
+    .legend-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .legend-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 3px;
+      white-space: nowrap;
+      min-width: 40px;
+      text-align: center;
+    }
+    .lb-hit      { background: var(--hit-bg);    color: var(--hit-txt);    border: 1px solid var(--hit-txt); }
+    .lb-stand    { background: var(--stand-bg);  color: var(--stand-txt);  border: 1px solid var(--stand-txt); }
+    .lb-double   { background: var(--double-bg); color: var(--double-txt); border: 1px solid var(--double-txt); }
+    .lb-dblst    { background: var(--dbl-st-bg); color: var(--dbl-st-txt); border: 1px solid var(--dbl-st-txt); }
+    .lb-surr     { background: var(--surr-bg);   color: var(--surr-txt);   border: 1px solid var(--surr-txt); }
+
+    .divider { height: 1px; background: var(--border); width: 100%; max-width: 560px; margin: 0.5rem 0 1rem; }
+
+    @media (max-width: 480px) {
+      body { padding: 1.25rem 0.75rem 3rem; }
+      .action-label { font-size: 1.3rem; }
+      .result-meta { grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-pip" aria-hidden="true">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 2a8 8 0 110 16A8 8 0 0112 4zm-1 4v4H7l5 6 5-6h-4V8h-1z"/>
+    </svg>
+  </div>
+  <div>
+    <h1>BLACKJACK ANALYZER</h1>
+    <p>Estrategia Básica · Multi-Mazo</p>
+  </div>
+</header>
+
+<!-- Dealer Section -->
+<div class="card">
+  <div class="section-label">Carta del Crupier</div>
+  <div class="inputs-row" style="grid-template-columns: 1fr 1fr;">
+    <div class="input-group">
+      <label for="dealerCard1">Carta visible</label>
+      <div class="card-input-wrapper">
+        <span class="card-symbol">♠</span>
+        <input type="text" id="dealerCard1" maxlength="2" placeholder="7" autocomplete="off" />
+      </div>
+    </div>
+    <div class="input-group">
+      <label for="dealerCard2">Carta oculta</label>
+      <div class="card-input-wrapper">
+        <span class="card-symbol">♣</span>
+        <input type="text" id="dealerCard2" maxlength="2" placeholder="?" autocomplete="off" />
+      </div>
+    </div>
+  </div>
+  <p class="hint-text" style="margin-top:10px;">La estrategia se basa en la carta visible del crupier.</p>
+</div>
+
+<!-- Player Section -->
+<div class="card">
+  <div class="section-label">Tus Cartas</div>
+  <div class="inputs-row">
+    <div class="input-group">
+      <label for="playerCard1">Primera carta</label>
+      <div class="card-input-wrapper">
+        <span class="card-symbol">♥</span>
+        <input type="text" id="playerCard1" maxlength="2" placeholder="A" autocomplete="off" />
+      </div>
+    </div>
+    <div class="input-group">
+      <label for="playerCard2">Segunda carta</label>
+      <div class="card-input-wrapper">
+        <span class="card-symbol">♦</span>
+        <input type="text" id="playerCard2" maxlength="2" placeholder="7" autocomplete="off" />
+      </div>
+    </div>
+  </div>
+  <p class="hint-text" style="margin-top:10px;">Válido: 2–10 · A (As) · J / Q / K (figuras = 10)</p>
+</div>
+
+<div class="error-box" id="errorBox"></div>
+
+<button class="analyze-btn" id="analyzeBtn">Analizar Mano</button>
+
+<!-- Result Panel -->
+<div class="result-panel" id="resultPanel">
+  <div class="result-action-box" id="actionBox">
+    <div class="action-label" id="actionLabel">—</div>
+    <div class="action-sublabel" id="actionSublabel">—</div>
+  </div>
+
+  <div class="result-meta">
+    <div class="meta-chip">
+      <div class="meta-val" id="metaTotal">—</div>
+      <div class="meta-key">Tu total</div>
+    </div>
+    <div class="meta-chip">
+      <div class="meta-val" id="metaDealer">—</div>
+      <div class="meta-key">Crupier</div>
+    </div>
+    <div class="meta-chip">
+      <div class="meta-val" id="metaHand">—</div>
+      <div class="meta-key">Tipo mano</div>
+    </div>
+  </div>
+
+  <div class="explanation-box" id="explanationBox">—</div>
+</div>
+
+<div class="divider" style="margin-top: 1.5rem;"></div>
+
+<!-- Legend -->
+<div class="card">
+  <div class="section-label">Referencia de Acciones</div>
+  <div class="legend-grid">
+    <div class="legend-item"><span class="legend-badge lb-hit">P</span>Pedir carta.</div>
+    <div class="legend-item"><span class="legend-badge lb-stand">Q</span>Quedarse, no pedir más cartas.</div>
+    <div class="legend-item"><span class="legend-badge lb-double">D</span>Doblar apuesta si está permitido, sino Pedir.</div>
+    <div class="legend-item"><span class="legend-badge lb-dblst">D/Q</span>Doblar si está permitido, sino Quedarse.</div>
+    <div class="legend-item"><span class="legend-badge lb-surr">P/R</span>Rendirse si está permitido, sino Pedir.</div>
+  </div>
+</div>
+
+<script>
+  // ─── Strategy Engine (mirrors C# backend logic) ───────────────────────────
+
+  const HARD = [
+    // 2     3     4     5     6     7     8     9     10    A
+    ['H','H','H','H','H','H','H','H','H','H'], // 5-8
+    ['H','D','D','D','D','H','H','H','H','H'], // 9
+    ['D','D','D','D','D','D','D','D','H','H'], // 10
+    ['D','D','D','D','D','D','D','D','D','H'], // 11
+    ['H','H','S','S','S','H','H','H','H','H'], // 12
+    ['S','S','S','S','S','H','H','H','H','H'], // 13
+    ['S','S','S','S','S','H','H','H','H','H'], // 14
+    ['S','S','S','S','S','H','H','H','R','H'], // 15
+    ['S','S','S','S','S','H','H','R','R','R'], // 16
+    ['S','S','S','S','S','S','S','S','S','S'], // 17-20
+  ];
+
+  const SOFT = [
+    // 2     3     4     5     6     7     8     9     10    A
+    ['H','H','H','D','D','H','H','H','H','H'], // A,2
+    ['H','H','H','D','D','H','H','H','H','H'], // A,3
+    ['H','H','D','D','D','H','H','H','H','H'], // A,4
+    ['H','H','D','D','D','H','H','H','H','H'], // A,5
+    ['H','D','D','D','D','H','H','H','H','H'], // A,6
+    ['S','DS','DS','DS','DS','S','S','H','H','H'], // A,7
+    ['S','S','S','S','S','S','S','S','S','S'], // A,8
+    ['S','S','S','S','S','S','S','S','S','S'], // A,9
+  ];
+
+  const ACTION_META = {
+    H:  { label: 'PEDIR',              sub: 'Hit — P',                 cls: 'hit',       desc: 'Pide una carta más para mejorar tu mano.' },
+    S:  { label: 'QUEDARSE',           sub: 'Stand — Q',               cls: 'stand',     desc: 'Mantente con tu mano actual.' },
+    D:  { label: 'DOBLAR / PEDIR',     sub: 'Double or Hit — D',       cls: 'double',    desc: 'Dobla tu apuesta si está permitido. Si no, pide carta.' },
+    DS: { label: 'DOBLAR / QUEDARSE',  sub: 'Double or Stand — D/Q',   cls: 'dbl-stand', desc: 'Dobla tu apuesta si está permitido. Si no, quédate.' },
+    R:  { label: 'RENDIRSE / PEDIR',   sub: 'Surrender or Hit — P/R',  cls: 'surrender', desc: 'Ríndete si está permitido (pierdes mitad). Si no, pide carta.' },
+  };
+
+  function resolveCardValue(input) {
+    input = input.trim().toUpperCase();
+    if (input === 'A') return 11;
+    if (['J','Q','K','T'].includes(input)) return 10;
+    const n = parseInt(input, 10);
+    if (!isNaN(n) && n >= 2 && n <= 10) return n;
+    return null;
+  }
+
+  function calculateHand(v1, v2) {
+    const hasAce = v1 === 11 || v2 === 11;
+    let total = v1 + v2;
+    if (total > 21 && hasAce) total -= 10;
+    const isSoft = hasAce && total <= 21 && total >= 12;
+    return { total, isSoft };
+  }
+
+  function getDealerCol(dv) {
+    if (dv >= 2 && dv <= 10) return dv - 2;
+    if (dv === 11) return 9;
+    return -1;
+  }
+
+  function lookupHard(total, dealerValue) {
+    const col = getDealerCol(dealerValue);
+    if (total <= 8) return HARD[0][col];
+    if (total === 9)  return HARD[1][col];
+    if (total === 10) return HARD[2][col];
+    if (total === 11) return HARD[3][col];
+    if (total === 12) return HARD[4][col];
+    if (total === 13) return HARD[5][col];
+    if (total === 14) return HARD[6][col];
+    if (total === 15) return HARD[7][col];
+    if (total === 16) return HARD[8][col];
+    return HARD[9][col]; // 17+
+  }
+
+  function lookupSoft(nonAce, dealerValue) {
+    const col = getDealerCol(dealerValue);
+    const row = Math.max(0, Math.min(7, nonAce - 2));
+    return SOFT[row][col];
+  }
+
+  function analyzeHand(p1Raw, p2Raw, dealerRaw) {
+    const p1 = resolveCardValue(p1Raw);
+    const p2 = resolveCardValue(p2Raw);
+    const dv = resolveCardValue(dealerRaw);
+
+    if (p1 === null) return { error: `Carta del jugador 1 inválida: "${p1Raw}"` };
+    if (p2 === null) return { error: `Carta del jugador 2 inválida: "${p2Raw}"` };
+    if (dv === null) return { error: `Carta del crupier inválida: "${dealerRaw}"` };
+
+    const { total, isSoft } = calculateHand(p1, p2);
+
+    if (total > 21) return { error: `Tu mano suma ${total}, ya te pasaste de 21.` };
+    if (total === 21) return {
+      actionCode: 'S', total, dealerValue: dv, isSoft,
+      special: '¡Blackjack o 21! Quédate y espera el resultado.'
+    };
+
+    let actionCode;
+    let handTypeLabel;
+    let nonAce;
+
+    if (isSoft) {
+      nonAce = (p1 === 11) ? p2 : p1;
+      actionCode = lookupSoft(nonAce, dv);
+      handTypeLabel = 'Blanda';
+    } else {
+      actionCode = lookupHard(total, dv);
+      handTypeLabel = 'Dura';
+    }
+
+    return { actionCode, total, dealerValue: dv, isSoft, handTypeLabel };
+  }
+
+  // ─── UI Logic ─────────────────────────────────────────────────────────────
+
+  const analyzeBtn    = document.getElementById('analyzeBtn');
+  const errorBox      = document.getElementById('errorBox');
+  const resultPanel   = document.getElementById('resultPanel');
+  const actionBox     = document.getElementById('actionBox');
+  const actionLabel   = document.getElementById('actionLabel');
+  const actionSublabel= document.getElementById('actionSublabel');
+  const metaTotal     = document.getElementById('metaTotal');
+  const metaDealer    = document.getElementById('metaDealer');
+  const metaHand      = document.getElementById('metaHand');
+  const explanationBox= document.getElementById('explanationBox');
+
+  function showError(msg) {
+    errorBox.textContent = '⚠  ' + msg;
+    errorBox.classList.add('visible');
+    resultPanel.classList.remove('visible');
+  }
+
+  function clearError() {
+    errorBox.classList.remove('visible');
+  }
+
+  function showResult(result) {
+    clearError();
+
+    if (result.special) {
+      actionBox.className = 'result-action-box stand';
+      actionLabel.textContent = 'QUEDARSE';
+      actionSublabel.textContent = 'Stand — Q';
+      metaTotal.textContent = result.total;
+      metaDealer.textContent = result.dealerValue === 11 ? 'A' : result.dealerValue;
+      metaHand.textContent = result.isSoft ? 'Blanda' : 'Dura';
+      explanationBox.textContent = result.special;
+      resultPanel.classList.add('visible');
+      return;
+    }
+
+    const meta = ACTION_META[result.actionCode] || ACTION_META['H'];
+    actionBox.className = 'result-action-box ' + meta.cls;
+    actionLabel.textContent = meta.label;
+    actionSublabel.textContent = meta.sub;
+
+    const dealerDisplay = result.dealerValue === 11 ? 'A' : result.dealerValue;
+    metaTotal.textContent = result.total;
+    metaDealer.textContent = dealerDisplay;
+    metaHand.textContent = result.handTypeLabel || (result.isSoft ? 'Blanda' : 'Dura');
+
+    const handDesc = (result.isSoft ? 'mano blanda' : 'mano dura');
+    explanationBox.textContent =
+      `Con ${handDesc} de ${result.total} vs crupier ${dealerDisplay}: ${meta.desc}`;
+
+    resultPanel.classList.add('visible');
+  }
+
+  function getInput(id) {
+    return document.getElementById(id).value.trim();
+  }
+
+  function markInvalid(id, isInvalid) {
+    document.getElementById(id).classList.toggle('invalid', isInvalid);
+  }
+
+  analyzeBtn.addEventListener('click', () => {
+    const p1 = getInput('playerCard1');
+    const p2 = getInput('playerCard2');
+    const d1 = getInput('dealerCard1');
+
+    let hasError = false;
+
+    [['playerCard1', p1], ['playerCard2', p2], ['dealerCard1', d1]].forEach(([id, val]) => {
+      const invalid = val === '' || resolveCardValue(val) === null;
+      markInvalid(id, invalid);
+      if (invalid) hasError = true;
+    });
+
+    if (hasError) {
+      showError('Completa los campos requeridos con valores válidos (2-10, A, J, Q, K).');
+      return;
+    }
+
+    const result = analyzeHand(p1, p2, d1);
+    if (result.error) {
+      showError(result.error);
+      return;
+    }
+
+    showResult(result);
+  });
+
+  // Allow Enter key on inputs
+  ['playerCard1','playerCard2','dealerCard1','dealerCard2'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') analyzeBtn.click();
+    });
+    document.getElementById(id).addEventListener('input', function() {
+      this.classList.remove('invalid');
+    });
+  });
+</script>
+</body>
+</html>
